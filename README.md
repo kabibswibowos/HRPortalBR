@@ -1,52 +1,69 @@
 # HR Portal BR — Android
 
-Aplikasi HR Portal BR untuk Android, menggunakan Kotlin, Jetpack Compose, Firebase Authentication, dan Cloud Firestore.
+Aplikasi administrasi HR untuk Android, menggunakan Kotlin, Jetpack Compose, Firebase Authentication, dan Cloud Firestore.
 
 - Android application ID: `com.belgindo.hrportal`
 - Nama aplikasi: `HR Portal BR`
-- Versi awal: `1.0.0`
+- Versi sumber: `1.1.0` (pembaruan penyelarasan fitur desktop)
 - Build otomatis: GitHub Actions
-- Ekspor Excel: tidak disertakan.
+- Ekspor Excel: tidak disertakan pada Android.
+
+## Pembaruan 1.1.0
+
+Pembaruan ini menyelaraskan alur dan aturan Android dengan aplikasi desktop Hadiranku pada `HRPOrtal.zip`.
+
+- Dashboard: karyawan aktif, pelamar menunggu, hadir, belum absen/tidak masuk, terlambat, dan daftar aktivitas harian.
+- Dashboard menggunakan jam kerja masing-masing karyawan dan memperhitungkan status pengajuan tidak masuk yang disetujui.
+- Data karyawan: filter karyawan tetap/pelamar/nonaktif, pencarian nama/email/posisi, filter perangkat terikat/bebas, pengaturan jabatan, bagian kerja, jam masuk/pulang, dan status.
+- Tindakan karyawan: reset perangkat dengan konfirmasi dan hapus profil untuk pendaftaran ulang. Riwayat absensi tidak dihapus.
+- Detail karyawan: menampilkan data profil, identitas foto yang tersimpan, ID perangkat, dan ringkasan riwayat cuti/tidak masuk/izin terlambat.
+- Riwayat absensi: filter tanggal `YYYY-MM-DD`, pencarian, jam masuk/pulang WIB, keterlambatan, jarak, skor wajah, catatan sinkronisasi waktu/wajah/spoof/radius, dan tautan peta jika koordinat tersedia.
+- Pengajuan tidak masuk dan izin terlambat: rincian rentang tanggal, alasan, status, lampiran (jalur file), persetujuan/penolakan; persetujuan izin terlambat menetapkan `allowedTime` dari `requestedTime` seperti desktop.
+- Lembur: menampilkan waktu mulai/selesai, durasi, status, dan alasan; tidak meminta persetujuan HR karena desktop juga tidak memerlukannya.
+- Log percobaan verifikasi dan pengaturan lokasi/radius/akurasi/ambang wajah/spoof/kontak HR.
+- Aturan hitung cuti pada `logic.py` desktop dipindahkan ke repository Android: kuota 12, potongan Lebaran 6, Senin/Sabtu/tanggal merah dihitung 3, Selasa–Jumat 1 per hari, Minggu tidak dihitung.
+
+## Batasan yang memerlukan backend tepercaya
+
+Aplikasi desktop memakai Supabase Storage dengan `supabase_secret_key` yang hanya tersimpan pada komputer HR. Kunci tersebut **tidak boleh ditanam di APK**.
+
+Karena ZIP yang diberikan belum menyertakan Cloud Function/API aman untuk Storage, tindakan berikut belum dipindahkan menjadi operasi langsung di Android:
+
+1. Mengunduh dan menampilkan byte foto KTP, foto master wajah, foto absensi, serta lampiran privat.
+2. Menghapus file foto master saat profil dihapus.
+3. Menjalankan pembersihan foto bulanan di folder `attendance` dan `attempts` di bucket `absensi`.
+
+Saat ini Android menampilkan path lampiran/foto sebagai informasi, tetapi tidak mengunduh konten privat. Penghapusan profil Android menghapus dokumen `employees` saja; file foto master tetap berada di Storage sampai layanan backend tepercaya menghapusnya. Riwayat absensi Firestore tetap dipertahankan.
+
+Untuk menyelesaikan tiga kemampuan tersebut secara aman, tambahkan endpoint/Cloud Functions yang memvalidasi akun HR, lalu melakukan operasi Supabase di sisi server. Jangan pernah menambahkan `serviceAccount.json`, Supabase secret/service-role key, atau kredensial administrator ke APK.
 
 ## Struktur folder
 
 ```text
 HR-Portal-BR/
-├── .github/workflows/android-build.yml  # Build APK otomatis
+├── .github/workflows/android-build.yml
 ├── app/
-│   ├── google-services.json             # Konfigurasi Firebase Android
+│   ├── google-services.json
 │   ├── src/main/
-│   │   ├── java/com/belgindo/hrportal/  # Source Kotlin
-│   │   ├── res/                         # Resource Android
-│   │   └── AndroidManifest.xml
 │   └── build.gradle.kts
-├── gradle/wrapper/                      # Konfigurasi Gradle wrapper
+├── gradle/wrapper/gradle-wrapper.properties
 ├── build.gradle.kts
 ├── gradle.properties
-├── settings.gradle.kts
-└── README.md
+└── settings.gradle.kts
 ```
 
-## Upload ke GitHub
+## Upload ke GitHub dan build APK
 
-1. Buat repository baru bernama `HR-Portal-BR` di GitHub.
-2. Pilih repository **Private** karena ini aplikasi internal perusahaan.
-3. Extract ZIP proyek ini di komputer.
-4. Buka folder `HR-Portal-BR`, lalu upload seluruh isi folder ke root repository GitHub (jangan mengupload folder pembungkus tambahan).
-5. Pastikan file `.github/workflows/android-build.yml` ikut terunggah.
-6. Setelah commit ke branch `main`, buka tab **Actions**. Workflow **Android APK Build** akan berjalan otomatis.
+1. Buat repository **Private** bernama `HR-Portal-BR`.
+2. Extract ZIP proyek ini.
+3. Upload isi folder `HR-Portal-BR` ke root repository (bukan folder pembungkusnya).
+4. Pastikan folder `.github/workflows` ikut terunggah.
+5. Push ke branch `main`/`master`, atau jalankan **Actions → Android APK Build → Run workflow**.
+6. Buka hasil workflow yang berhasil, lalu unduh artifact `HR-Portal-BR-debug-apk`.
 
-## Mengunduh APK hasil build
+Workflow membangun APK debug menggunakan JDK 17 dan Gradle 8.9. APK debug bukan APK release untuk distribusi Play Store.
 
-1. Buka repository GitHub → **Actions**.
-2. Pilih workflow **Android APK Build** yang berhasil.
-3. Buka detail run terbaru.
-4. Di bagian **Artifacts**, unduh `HR-Portal-BR-debug-apk`.
-5. Extract ZIP artifact untuk memperoleh file APK.
-
-Build otomatis berjalan saat ada push ke branch `main`/`master`, pull request ke branch tersebut, atau dijalankan manual melalui **Actions → Run workflow**.
-
-## Build lokal (opsional)
+## Build lokal
 
 Memerlukan JDK 17, Android SDK, dan Gradle 8.9:
 
@@ -58,13 +75,10 @@ APK debug berada di `app/build/outputs/apk/debug/`.
 
 ## Firebase
 
-`app/google-services.json` adalah konfigurasi Firebase untuk package `com.belgindo.hrportal`. Jangan memasukkan Firebase Admin service-account JSON, Supabase secret/service-role key, atau file signing ke repository. File-file tersebut tidak diperlukan untuk build APK debug.
-
-Sebelum login Google diuji, pastikan SHA-1/SHA-256 signing certificate yang dipakai sudah didaftarkan di Firebase Console dan Google provider aktif. Build CI debug menggunakan signing debug otomatis dari Android Gradle Plugin; untuk login Google, daftarkan fingerprint debug yang sesuai.
+`app/google-services.json` adalah konfigurasi client Firebase Android untuk package `com.belgindo.hrportal`, bukan service-account key. Pastikan provider Google aktif dan SHA-1/SHA-256 sertifikat build didaftarkan di Firebase Console.
 
 ## Catatan keamanan
 
-- Repository disarankan Private.
+- Gunakan repository Private untuk proyek internal.
 - Jangan pernah commit `serviceAccount.json`, `hr_local.json`, Supabase secret/service-role key, atau keystore release.
-- `google-services.json` berisi konfigurasi client Firebase Android, bukan service-account key.
-- APK dari workflow ini adalah **debug APK**, bukan APK release untuk distribusi produksi.
+- Pastikan Firestore Security Rules memeriksa hak HR/Admin pada setiap koleksi; pemeriksaan UI Android bukan pengganti aturan keamanan server.
