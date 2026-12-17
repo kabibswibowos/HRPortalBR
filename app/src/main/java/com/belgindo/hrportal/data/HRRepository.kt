@@ -23,14 +23,14 @@ class HRRepository(
     }
 
     suspend fun employees(): List> =
-        db.collection("employees").get().await().documents.map {
-            (it.data ?: emptyMap()).toMutableMap().apply { put("_id", it.id) }
+        db.collection("employees").get().await().documents.map { doc ->
+            (doc.data ?: emptyMap()).toMutableMap().apply { put("_id", doc.id) }
         }.sortedBy { (it["name"] as? String).orEmpty().lowercase() }
 
     suspend fun attendanceToday(): List> {
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = wibZone }.format(Date())
-        return db.collection("attendance").whereEqualTo("date", day).get().await().documents.map {
-            (it.data ?: emptyMap()).toMutableMap().apply { put("_id", it.id) }
+        return db.collection("attendance").whereEqualTo("date", day).get().await().documents.map { doc ->
+            (doc.data ?: emptyMap()).toMutableMap().apply { put("_id", doc.id) }
         }
     }
 
@@ -38,13 +38,13 @@ class HRRepository(
         db.collection("attendance")
             .whereGreaterThanOrEqualTo("date", toIsoDate(from))
             .whereLessThanOrEqualTo("date", toIsoDate(to))
-            .get().await().documents.map {
-                (it.data ?: emptyMap()).toMutableMap().apply { put("_id", it.id) }
+            .get().await().documents.map { doc ->
+                (doc.data ?: emptyMap()).toMutableMap().apply { put("_id", doc.id) }
             }
 
     suspend fun requests(collection: String, limit: Long = 300): List> =
-        db.collection(collection).orderBy("ts", Query.Direction.DESCENDING).limit(limit).get().await().documents.map {
-            (it.data ?: emptyMap()).toMutableMap().apply { put("_id", it.id) }
+        db.collection(collection).orderBy("ts", Query.Direction.DESCENDING).limit(limit).get().await().documents.map { doc ->
+            (doc.data ?: emptyMap()).toMutableMap().apply { put("_id", doc.id) }
         }
 
     suspend fun updateStatus(collection: String, id: String, status: String, extra: Map<String, Any?> = emptyMap()) {
