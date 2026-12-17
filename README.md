@@ -82,3 +82,24 @@ APK debug berada di `app/build/outputs/apk/debug/`.
 - Gunakan repository Private untuk proyek internal.
 - Jangan pernah commit `serviceAccount.json`, `hr_local.json`, Supabase secret/service-role key, atau keystore release.
 - Pastikan Firestore Security Rules memeriksa hak HR/Admin pada setiap koleksi; pemeriksaan UI Android bukan pengganti aturan keamanan server.
+
+
+## Persistent APK signing (important)
+
+Release APKs must always be signed with the exact same private keystore that signed the APK already installed on devices. Do not create a new keystore and expect it to update an existing installation.
+
+Untuk build release tanpa mendaftarkan ulang SHA Firebase, GitHub Actions wajib menggunakan private keystore yang menghasilkan fingerprint terdaftar berikut:
+
+- SHA-1: `80:75:2e:63:30:01:fc:a6:26:08:a4:dc:aa:da:b6:09:7c:84:0c:25`
+- SHA-256: `1d:25:2f:5f:1a:86:e6:4d:12:d3:10:97:6a:e2:9b:f8:1c:a1:22:1f:99:4a:b9:b2:ed:e4:6e:b6:86:69:c7:72`
+
+Tambahkan GitHub Actions repository secrets berikut menggunakan keystore lama yang cocok dengan kedua fingerprint di atas:
+
+- `ANDROID_KEYSTORE_BASE64`: isi file `.jks`/`.keystore` yang sudah ada, dalam format Base64.
+- `ANDROID_KEYSTORE_PASSWORD`: password keystore.
+- `ANDROID_KEY_ALIAS`: alias key.
+- `ANDROID_KEY_PASSWORD`: password key.
+
+Workflow membangun `assembleRelease`, memverifikasi SHA-1 dan SHA-256 APK terhadap fingerprint di atas, lalu mengunggah artifact `HR-Portal-BR-release-apk`. Jika fingerprint berbeda, build sengaja dihentikan agar APK salah sertifikat tidak terdistribusi. Pull request hanya membangun APK debug. Jangan pernah commit keystore atau password ke repository.
+
+**Penting:** `google-services.json`, package name, Firebase Project ID, dan ikon aplikasi dipertahankan. Firebase tidak perlu didaftarkan ulang selama APK ditandatangani dengan private key yang sama. Fingerprint saja tidak dapat digunakan untuk membuat ulang private key. Jika private keystore yang menghasilkan fingerprint tersebut tidak tersedia, tidak ada cara teknis untuk menghasilkan APK dengan sertifikat yang sama hanya dari SHA-1/SHA-256; jangan menggantinya dengan keystore baru jika targetnya memperbarui instalasi lama tanpa registrasi ulang.
